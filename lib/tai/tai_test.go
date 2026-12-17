@@ -12,7 +12,7 @@ func TestTAI_Now(t *testing.T) {
 	taiNow := Now()
 	unixNow := uint64(time.Now().Unix())
 
-	// Expected TAI time should be within 2 seconds of computed value
+	// Allow 2 seconds of clock drift.
 	expectedTai := TaiUnixOffset + unixNow
 	if taiNow.Sec < expectedTai-2 || taiNow.Sec > expectedTai+2 {
 		t.Errorf("Now() returned unexpected TAI time: got %d, expected around %d", taiNow.Sec, expectedTai)

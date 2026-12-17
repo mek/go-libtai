@@ -1,6 +1,5 @@
-// tai_now prints the current TAI time to standard output.
-// It provides the time as a raw 64-bit integer and as a formatted 
-// TAI64 timestamp.
+// tai_now prints the current TAI time as a 64-bit integer and
+// as a TAI64 hex timestamp.
 package main
 
 import (
@@ -8,8 +7,7 @@ import (
 	"go-libtai/lib/tai"
 )
 
-// Timestamp formats a packed TAI64 value into a 
-// human-readable hex string preceded by '@'.
+// Timestamp formats a packed TAI64 value as a hex string preceded by '@'.
 func Timestamp(s [tai.TaiPack]byte) string {
 	timestamp := make([]byte, 17)
 	timestamp[0] = '@'

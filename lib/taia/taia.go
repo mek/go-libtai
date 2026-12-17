@@ -1,6 +1,5 @@
-// Package taia implements the TAIA64 time format.
-// TAIA64 extends TAI64 with nanosecond and attosecond precision, 
-// providing a total resolution of one quintillionth of a second.
+// Package taia implements the TAIA64 time format: TAI64 seconds
+// extended with nanosecond and attosecond fields.
 package taia
 
 import (
@@ -13,15 +12,14 @@ import (
 	"time"
 )
 
-// TAIA represents a high-precision time value.
-// It combines a 64-bit TAI second value with additional precision fields.
+// TAIA is a high-precision time: TAI seconds plus nanoseconds
+// and attoseconds.
 type TAIA struct {
 	Sec  tai.TAI // TAI seconds
 	Nano uint32  // Nanoseconds (0-999,999,999)
 	Atto uint32  // Attoseconds (0-999,999,999)
 }
 
-// Time conversion constants.
 const (
 	NanoInSec  = 1_000_000_000
 	AttoInNano = 1_000_000_000
@@ -34,13 +32,11 @@ var ErrUnderflow = errors.New("taia: underflow")
 // TaiaPack is the number of bytes in a packed TAIA64 value.
 const TaiaPack = 16
 
-// TaiaFmtFrac is the number of characters used to represent the 
-// fractional part in a string.
+// TaiaFmtFrac is the width of the formatted fractional part.
 const TaiaFmtFrac = 19
 
-// Now returns the current time in TAIA format.
-// Nanoseconds are retrieved from the system clock; attoseconds are 
-// set to zero as they are not supported by the Go standard library.
+// Now returns the current time in TAIA format. Nanoseconds come from
+// the system clock; attoseconds are zero, as Go does not provide them.
 func Now() TAIA {
 	now := time.Now()
 	return TAIA{
@@ -55,15 +51,16 @@ func (t TAIA) Frac() float64 {
 	return (float64(t.Atto)*float64(1e-09) + float64(t.Nano)) * float64(1e-09)
 }
 
-// FmtFrac formats the fractional part into an 18-character string 
-// representing nanoseconds and attoseconds.
+// FmtFrac returns the fractional part as an 18-digit string:
+// 9 digits of nanoseconds followed by 9 digits of attoseconds.
 func (t *TAIA) FmtFrac() string {
 	var builder strings.Builder
 	fmt.Fprintf(&builder, "%09d%09d", t.Nano, t.Atto)
 	return builder.String()
 }
 
-// Approx returns a float64 approximation of the TAIA time in seconds.
+// Approx returns t as a float64 in seconds, losing precision for
+// large values.
 func (t TAIA) Approx() float64 {
 	return float64(t.Sec.Sec) + t.Frac()
 }
@@ -85,9 +82,8 @@ func (t TAIA) Less(u TAIA) bool {
 	return t.Atto < u.Atto
 }
 
-// Half returns a TAIA value that is exactly half the duration of t.
-// It correctly handles carries between the second, nanosecond, and 
-// attosecond fields.
+// Half returns t divided by two, carrying across the second,
+// nanosecond, and attosecond fields.
 func (t TAIA) Half() TAIA {
 	return TAIA{
 		Sec:  tai.TAI{Sec: t.Sec.Sec / 2},
@@ -96,14 +92,14 @@ func (t TAIA) Half() TAIA {
 	}
 }
 
-// Uint sets the second field to s and resets the fractional precision.
+// Uint sets the second field to s and zeroes the fractional fields.
 func (t *TAIA) Uint(s uint) {
 	t.Sec.Sec = uint64(s)
 	t.Nano = 0
 	t.Atto = 0
 }
 
-// Tai returns the TAI seconds component of the TAIA value.
+// Tai returns the TAI seconds component of t.
 func (t TAIA) Tai() tai.TAI {
 	return tai.TAI{Sec: t.Sec.Sec}
 }
@@ -113,9 +109,8 @@ func (t TAIA) String() string {
 	return fmt.Sprintf("%18d%.12f", t.Sec.Sec, t.Frac())
 }
 
-// Pack converts the TAIA time into a 16-byte big-endian slice.
-// The format is: 8 bytes for seconds, 4 bytes for nanoseconds, 
-// and 4 bytes for attoseconds.
+// Pack returns the 16-byte big-endian TAIA64 encoding of t:
+// 8 bytes seconds, 4 bytes nanoseconds, 4 bytes attoseconds.
 func (t TAIA) Pack() [TaiaPack]byte {
 	var s [TaiaPack]byte
 	binary.BigEndian.PutUint64(s[:8], t.Sec.Sec)
@@ -124,7 +119,7 @@ func (t TAIA) Pack() [TaiaPack]byte {
 	return s
 }
 
-// Unpack converts a 16-byte big-endian slice into a TAIA time.
+// Unpack decodes a 16-byte big-endian TAIA64 value.
 func Unpack(s [TaiaPack]byte) TAIA {
 	return TAIA{
 		Sec:  tai.TAI{Sec: binary.BigEndian.Uint64(s[:8])},
@@ -133,8 +128,8 @@ func Unpack(s [TaiaPack]byte) TAIA {
 	}
 }
 
-// Add returns the sum of two TAIA times.
-// It handles overflows between attoseconds, nanoseconds, and seconds.
+// Add returns u+v, carrying overflow from attoseconds to nanoseconds
+// to seconds. It returns ErrOverflow if the sum exceeds 64 bits.
 func (u TAIA) Add(v TAIA) (TAIA, error) {
 	newSec := uint64(0)
 	newNano := u.Nano + v.Nano
@@ -165,9 +160,8 @@ func (u TAIA) Add(v TAIA) (TAIA, error) {
 	}, nil
 }
 
-// Sub returns the difference between two TAIA times.
-// It performs a multi-field subtraction with borrows. 
-// It returns ErrUnderflow if the result would be negative.
+// Sub returns u-v, borrowing across fields as needed.
+// It returns ErrUnderflow if v is later than u.
 func (u TAIA) Sub(v TAIA) (TAIA, error) {
 	newSec := u.Sec.Sec
 	newNano := u.Nano
