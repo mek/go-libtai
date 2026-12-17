@@ -1,5 +1,4 @@
-// taia_now prints the current TAIA time to standard output.
-// It provides high-precision time including nanoseconds.
+// taia_now prints the current TAIA64 time, including nanoseconds.
 package main
 
 import (
@@ -8,9 +7,8 @@ import (
 	"go-libtai/lib/taia"
 )
 
-// Timestamp formats the first 12 bytes of a packed TAIA64 value 
-// into a hex string preceded by '@'. This follows the standard 
-// format for TAI64N timestamps.
+// Timestamp formats the first 12 bytes of a packed TAIA64 value
+// as a TAI64N hex string preceded by '@'.
 func Timestamp(s [taia.TaiaPack]byte) string {
 	timestamp := make([]byte, 25)
 	timestamp[0] = '@'

@@ -6,34 +6,28 @@ import (
 	"time"
 )
 
-// Test Now()
 func TestTAIA_Now(t *testing.T) {
-	// Get current TAIA time
 	taiNow := Now()
-
-	// Get expected TAI seconds based on Unix time
 	unixNow := uint64(time.Now().Unix())
 
-	// Expected TAI time should be within a reasonable range (e.g., ±2 seconds)
+	// Allow 2 seconds of clock drift.
 	expectedTaiSec := tai.TaiUnixOffset + unixNow
 
-	// Check seconds field
 	if taiNow.Sec.Sec < expectedTaiSec-2 || taiNow.Sec.Sec > expectedTaiSec+2 {
 		t.Errorf("Now() returned unexpected TAI seconds: got %d, expected around %d", taiNow.Sec.Sec, expectedTaiSec)
 	}
 
-	// Check that nanoseconds are within valid range (0 - 999_999_999)
+	// Nanoseconds must be below 1e9.
 	if taiNow.Nano >= 1_000_000_000 {
 		t.Errorf("Now() returned invalid nanoseconds: %d", taiNow.Nano)
 	}
 
-	// Check that attoseconds are initialized to zero (since Go does not provide attosecond precision)
+	// Attoseconds are zero; Go provides no sub-nanosecond clock.
 	if taiNow.Atto != 0 {
 		t.Errorf("Now() should initialize attoseconds to 0, but got %d", taiNow.Atto)
 	}
 }
 
-// Test TAIA Addition
 func TestTAIA_Add(t *testing.T) {
 	tests := []struct {
 		t1, t2     TAIA
@@ -88,7 +82,6 @@ func TestTAIA_Add(t *testing.T) {
 	}
 }
 
-// Test TAIA Subtraction
 func TestTAIA_Sub(t *testing.T) {
 	tests := []struct {
 		t1, t2     TAIA
@@ -143,9 +136,8 @@ func TestTAIA_Sub(t *testing.T) {
 	}
 }
 
-// TestTAIA_PackUnpack tests the Pack and Unpack functions.
+// TestTAIA_PackUnpack checks that Pack and Unpack are inverses.
 func TestTAIA_PackUnpack(t *testing.T) {
-	// Define a TAIA struct with specific values
 	original := TAIA{
 		Sec:  tai.TAI{Sec: 4611686018427387914},
 		Nano: 500_000_000,
@@ -158,7 +150,6 @@ func TestTAIA_PackUnpack(t *testing.T) {
 	// Unpack it back into a TAIA struct
 	unpacked := Unpack(packed)
 
-	// Ensure the unpacked values match the original values
 	if original.Sec.Sec != unpacked.Sec.Sec {
 		t.Errorf("Pack/Unpack mismatch for Sec: expected %d, got %d", original.Sec.Sec, unpacked.Sec.Sec)
 	}

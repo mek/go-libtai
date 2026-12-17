@@ -1,6 +1,5 @@
-// tai64n reads lines from standard input and prepends each line 
-// with a TAI64N timestamp. It is similar to DJB's tai64n tool 
-// and is useful for high-precision log timestamping.
+// tai64n reads lines from standard input and prepends each with
+// a TAI64N timestamp, for high-precision log timestamping.
 package main
 
 import (
@@ -12,7 +11,7 @@ import (
 	"os"
 )
 
-// timestamp returns a formatted TAI64N timestamp for the current time.
+// timestamp returns the current time as a TAI64N hex string.
 func timestamp() string {
 	s := make([]byte, 25)
 	now := taia.Now()
